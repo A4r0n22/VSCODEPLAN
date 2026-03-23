@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRUD de Tareas</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #f3f4f6;
+      color: #111827;
+      padding: 20px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 640px;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #6b7280;
+      margin-bottom: 18px;
+      font-size: 0.95rem;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    #taskInput {
+      flex: 1;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    #taskInput:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #fff;
+      padding: 11px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: filter 0.2s, transform 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .message {
+      display: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .message.show {
+      display: block;
+    }
+
+    .message.error {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #ef4444;
+    }
+
+    .message.success {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #22c55e;
+    }
+
+    .list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .item {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fafafa;
+    }
+
+    .item-text {
+      flex: 1;
+      word-break: break-word;
+      line-height: 1.35;
+    }
+
+    .item-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-small {
+      border: 1px solid #d1d5db;
+      background: #fff;
+      color: #111827;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-edit:hover {
+      border-color: #2563eb;
+      color: #2563eb;
+    }
+
+    .btn-delete:hover {
+      border-color: #dc2626;
+      color: #dc2626;
+    }
+
+    .edit-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .edit-input {
+      flex: 1;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .edit-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .empty {
+      text-align: center;
+      color: #6b7280;
+      border: 1px dashed #d1d5db;
+      border-radius: 10px;
+      padding: 16px;
+      background: #f9fafb;
+    }
+
+    @media (max-width: 560px) {
+      .form-row {
+        flex-direction: column;
+      }
+
+      .btn {
+        width: 100%;
+      }
+
+      .item {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .item-actions {
+        justify-content: flex-end;
+      }
+    }
+
+    /* Tema oscuro */
+    body {
+      background: radial-gradient(circle at 20% 10%, #1e3a8a33 0%, transparent 40%), #030712;
+      color: #e5e7eb;
+    }
+
+    .app {
+      background: #111827;
+      border: 1px solid #1f2937;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    h1 {
+      color: #f9fafb;
+    }
+
+    .subtitle {
+      color: #9ca3af;
+    }
+
+    #taskInput,
+    .edit-input {
+      background: #0b1220;
+      border-color: #334155;
+      color: #e5e7eb;
+    }
+
+    #taskInput::placeholder,
+    .edit-input::placeholder {
+      color: #64748b;
+    }
+
+    #taskInput:focus,
+    .edit-input:focus {
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #1d4ed8, #2563eb);
+      box-shadow: 0 8px 20px rgba(29, 78, 216, 0.35);
+    }
+
+    .message.error {
+      background: #2b1114;
+      color: #fca5a5;
+      border-color: #7f1d1d;
+    }
+
+    .message.success {
+      background: #112a1b;
+      color: #86efac;
+      border-color: #166534;
+    }
+
+    .item {
+      background: #0f172a;
+      border-color: #1f2937;
+    }
+
+    .item-text {
+      color: #e2e8f0;
+    }
+
+    .btn-small {
+      background: #111827;
+      border-color: #334155;
+      color: #e5e7eb;
+    }
+
+    .btn-edit:hover {
+      border-color: #60a5fa;
+      color: #93c5fd;
+      background: #172554;
+    }
+
+    .btn-delete:hover {
+      border-color: #f87171;
+      color: #fca5a5;
+      background: #450a0a;
+    }
+
+    .empty {
+      color: #9ca3af;
+      border-color: #334155;
+      background: #0b1220;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>CRUD de Tareas</h1>
+    <p class="subtitle">Crea, edita y elimina tareas con persistencia local.</p>
+
+    <form id="taskForm" autocomplete="off">
+      <div class="form-row">
+        <input id="taskInput" type="text" placeholder="Escribe una tarea..." required />
+        <button type="submit" class="btn">Agregar</button>
+      </div>
+    </form>
+
+    <div id="message" class="message" role="status" aria-live="polite"></div>
+
+    <ul id="taskList" class="list"></ul>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'crudTasks';
+
+    const form = document.getElementById('taskForm');
+    const taskInput = document.getElementById('taskInput');
+    const taskList = document.getElementById('taskList');
+    const messageBox = document.getElementById('message');
+
+    let tasks = [];
+
+    function loadTasks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        tasks = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(tasks)) tasks = [];
+      } catch {
+        tasks = [];
+      }
+    }
+
+    function saveTasks() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    }
+
+    function showMessage(text, type) {
+      messageBox.textContent = text;
+      messageBox.className = `message show ${type}`;
+    }
+
+    function clearMessage() {
+      messageBox.textContent = '';
+      messageBox.className = 'message';
+    }
+
+    function validateText(text) {
+      return text.trim().length > 0;
+    }
+
+    function renderTasks() {
+      taskList.innerHTML = '';
+
+      if (tasks.length === 0) {
+        const emptyItem = document.createElement('li');
+        emptyItem.className = 'empty';
+        emptyItem.textContent = 'No hay tareas todavía.';
+        taskList.appendChild(emptyItem);
+        return;
+      }
+
+      tasks.forEach((task) => {
+        const li = document.createElement('li');
+        li.className = 'item';
+        li.dataset.id = String(task.id);
+
+        const text = document.createElement('span');
+        text.className = 'item-text';
+        text.textContent = task.text;
+
+        const actions = document.createElement('div');
+        actions.className = 'item-actions';
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'btn-small btn-edit';
+        editBtn.textContent = 'Editar';
+        editBtn.dataset.action = 'edit';
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'btn-small btn-delete';
+        deleteBtn.textContent = 'Eliminar';
+        deleteBtn.dataset.action = 'delete';
+
+        actions.appendChild(editBtn);
+        actions.appendChild(deleteBtn);
+        li.appendChild(text);
+        li.appendChild(actions);
+        taskList.appendChild(li);
+      });
+    }
+
+    function addTask(text) {
+      const newTask = {
+        id: Date.now(),
+        text: text.trim(),
+      };
+      tasks.push(newTask);
+      saveTasks();
+      renderTasks();
+      showMessage('Tarea creada correctamente.', 'success');
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter((task) => task.id !== id);
+      saveTasks();
+      renderTasks();
+      showMessage('Tarea eliminada correctamente.', 'success');
+    }
+
+    function startEdit(li, task) {
+      const currentText = li.querySelector('.item-text').textContent;
+
+      li.innerHTML = '';
+
+      const editWrap = document.createElement('div');
+      editWrap.className = 'edit-wrap';
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'edit-input';
+      input.value = currentText;
+
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = 'btn-small btn-edit';
+      saveBtn.textContent = 'Guardar';
+
+      const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.className = 'btn-small';
+      cancelBtn.textContent = 'Cancelar';
+
+      saveBtn.addEventListener('click', () => {
+        const newText = input.value;
+        if (!validateText(newText)) {
+          showMessage('El texto no puede estar vacío.', 'error');
+          input.focus();
+          return;
+        }
+
+        task.text = newText.trim();
+        saveTasks();
+        renderTasks();
+        showMessage('Tarea actualizada correctamente.', 'success');
+      });
+
+      cancelBtn.addEventListener('click', () => {
+        renderTasks();
+      });
+
+      input.addEventListener('input', clearMessage);
+
+      editWrap.appendChild(input);
+      editWrap.appendChild(saveBtn);
+      editWrap.appendChild(cancelBtn);
+      li.appendChild(editWrap);
+
+      input.focus();
+      input.select();
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const text = taskInput.value;
+
+      if (!validateText(text)) {
+        showMessage('Debes escribir una tarea.', 'error');
+        taskInput.focus();
+        return;
+      }
+
+      addTask(text);
+      taskInput.value = '';
+      taskInput.focus();
+    });
+
+    taskList.addEventListener('click', (event) => {
+      const action = event.target.dataset.action;
+      if (!action) return;
+
+      const li = event.target.closest('.item');
+      if (!li) return;
+
+      const id = Number(li.dataset.id);
+      const task = tasks.find((item) => item.id === id);
+      if (!task) return;
+
+      clearMessage();
+
+      if (action === 'delete') {
+        deleteTask(id);
+      }
+
+      if (action === 'edit') {
+        startEdit(li, task);
+      }
+    });
+
+    taskInput.addEventListener('input', clearMessage);
+
+    loadTasks();
+    renderTasks();
+  </script>
+</body>
+</html>
